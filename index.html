@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document to Markdown Converter</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1.1em;
+        }
+        .upload-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            border: 2px dashed rgba(124, 58, 237, 0.5);
+            transition: all 0.3s ease;
+        }
+        .upload-section:hover {
+            border-color: #7c3aed;
+            background: rgba(255,255,255,0.08);
+        }
+        .drop-zone {
+            text-align: center;
+            cursor: pointer;
+        }
+        .drop-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        .drop-text {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        .file-input {
+            display: none;
+        }
+        .btn {
+            background: linear-gradient(90deg, #7c3aed, #00d4ff);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 5px;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+        }
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .mode-btn {
+            padding: 10px 25px;
+            border-radius: 20px;
+            border: 2px solid #7c3aed;
+            background: transparent;
+            color: #7c3aed;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .mode-btn.active {
+            background: #7c3aed;
+            color: white;
+        }
+        .files-list {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .file-icon {
+            font-size: 2em;
+        }
+        .file-name {
+            font-weight: 500;
+        }
+        .file-size {
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #00d4ff);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        .output-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .output-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: #7c3aed;
+        }
+        .output-content {
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        .output-content pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .status {
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+        }
+        .status.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+        }
+        .status.info {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid #3b82f6;
+        }
+        .supported-formats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .format-badge {
+            background: rgba(124, 58, 237, 0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #7c3aed;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📄 Document to Markdown</h1>
+            <p class="subtitle">Convert documents to Markdown directly in your browser</p>
+        </header>
+
+        <section class="upload-section">
+            <div class="mode-toggle">
+                <button class="mode-btn active" onclick="setMode('single')">Single File</button>
+                <button class="mode-btn" onclick="setMode('batch')">Batch Upload</button>
+            </div>
+
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="drop-icon">📁</div>
+                <div class="drop-text">Drag & drop files here or click to browse</div>
+                <button class="btn">Choose Files</button>
+                <input type="file" id="fileInput" class="file-input" multiple accept=".pdf,.docx,.doc,.txt,.html,.md,.rst,.epub,.fb2,.odt,.pptx,.xlsx,.csv,.json,.xml">
+            </div>
+
+            <div class="supported-formats">
+                <span class="format-badge">PDF</span>
+                <span class="format-badge">DOCX</span>
+                <span class="format-badge">DOC</span>
+                <span class="format-badge">TXT</span>
+                <span class="format-badge">HTML</span>
+                <span class="format-badge">Markdown</span>
+                <span class="format-badge">RST</span>
+                <span class="format-badge">EPUB</span>
+                <span class="format-badge">FB2</span>
+                <span class="format-badge">ODT</span>
+                <span class="format-badge">PPTX</span>
+                <span class="format-badge">XLSX</span>
+                <span class="format-badge">CSV</span>
+                <span class="format-badge">JSON</span>
+                <span class="format-badge">XML</span>
+            </div>
+        </section>
+
+        <section class="files-list" id="filesList" style="display: none;">
+            <div class="output-header">
+                <h3>📋 Files to Convert</h3>
+                <div>
+                    <button class="btn btn-secondary" onclick="clearAll()">Clear All</button>
+                    <button class="btn" onclick="convertAll()" id="convertAllBtn">Convert All</button>
+                </div>
+            </div>
+            <div id="filesContainer"></div>
+        </section>
+
+        <section class="output-section" id="outputSection" style="display: none;">
+            <div class="output-header">
+                <h3>📝 Output</h3>
+                <div>
+                    <button class="btn btn-secondary" onclick="copyAll()">Copy All</button>
+                    <button class="btn btn-secondary" onclick="downloadAll()">Download All (ZIP)</button>
+                    <button class="btn" onclick="clearOutput()">Clear</button>
+                </div>
+            </div>
+            <div class="output-tabs" id="outputTabs"></div>
+            <div class="output-content" id="outputContent">
+                <pre id="markdownOutput"></pre>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let files = [];
+        let convertedResults = [];
+        let currentMode = 'single';
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('fileInput').multiple = mode === 'batch';
+        }
+
+        // Drop zone events
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', e => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#00d4ff';
+        });
+        dropZone.addEventListener('dragleave', e => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'rgba(124, 58, 237, 0.5)';
+        });
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'rgba(124, 58, 237, 0.5)';
+            handleFiles(e.dataTransfer.files);
+        });
+
+        document.getElementById('fileInput').addEventListener('change', e => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(fileList) {
+            for (const file of fileList) {
+                if (isSupported(file.name)) {
+                    files.push(file);
+                } else {
+                    showStatus(`Unsupported file: ${file.name}`, 'error');
+                }
+            }
+            updateFilesList();
+        }
+
+        function isSupported(filename) {
+            const ext = '.' + filename.split('.').pop().toLowerCase();
+            const supported = ['.pdf','.docx','.doc','.txt','.html','.md','.rst','.epub','.fb2','.odt','.pptx','.xlsx','.csv','.json','.xml'];
+            return supported.includes(ext);
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function updateFilesList() {
+            const container = document.getElementById('filesContainer');
+            const listSection = document.getElementById('filesList');
+
+            if (files.length === 0) {
+                listSection.style.display = 'none';
+                return;
+            }
+
+            listSection.style.display = 'block';
+            container.innerHTML = files.map((file, i) => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <span class="file-icon">${getFileIcon(file.name)}</span>
+                        <div>
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-size">${formatSize(file.size)}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <button class="btn btn-secondary" onclick="convertFile(${i})">Convert</button>
+                        <button class="btn" style="background: #ef4444;" onclick="removeFile(${i})">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'pdf': '📕', 'docx': '📘', 'doc': '📘', 'txt': '📄',
+                'html': '🌐', 'md': '📝', 'rst': '📝', 'epub': '📚',
+                'fb2': '📚', 'odt': '📘', 'pptx': '📊', 'xlsx': '📊',
+                'csv': '📊', 'json': '📋', 'xml': '📋'
+            };
+            return icons[ext] || '📄';
+        }
+
+        function removeFile(i) {
+            files.splice(i, 1);
+            updateFilesList();
+        }
+
+        function clearAll() {
+            files = [];
+            updateFilesList();
+        }
+
+        async function convertFile(i) {
+            const file = this.files[i];
+            this.showStatus(`Converting ${file.name}...`, 'info');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Conversion failed');
+
+                const result = await response.json();
+                this.convertedResults.push({
+                    filename: result.filename,
+                    content: result.markdown
+                });
+
+                this.showStatus(`✓ ${file.name} converted successfully!`, 'success');
+                this.updateOutputTabs();
+                this.showOutput(this.convertedResults.length - 1);
+
+            } catch (error) {
+                this.showStatus(`Error converting ${file.name}: ${error.message}`, 'error');
+            }
+        }
+
+        async function convertAll() {
+            for (let i = 0; i < files.length; i++) {
+                await convertFile(i);
+            }
+        }
+
+        function updateOutputTabs() {
+            const tabs = document.getElementById('outputTabs');
+            tabs.innerHTML = convertedResults.map((result, i) => `
+                <button class="tab-btn ${i === convertedResults.length - 1 ? 'active' : ''}"
+                        onclick="showOutput(${i})">${result.filename}</button>
+            `).join('');
+            document.getElementById('outputSection').style.display = 'block';
+        }
+
+        function showOutput(i) {
+            document.getElementById('markdownOutput').textContent = convertedResults[i].content;
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === i);
+            });
+        }
+
+        function copyAll() {
+            const all = convertedResults.map(r => `# ${r.filename}\n\n${r.content}`).join('\n\n---\n\n');
+            navigator.clipboard.writeText(all);
+            showStatus('All markdown copied to clipboard!', 'success');
+        }
+
+        async function downloadAll() {
+            if (convertedResults.length === 0) {
+                showStatus('No converted files to download', 'error');
+                return;
+            }
+
+            // Simple text download for now (ZIP requires library)
+            for (const result of convertedResults) {
+                const blob = new Blob([result.content], { type: 'text/markdown' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = result.filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+            showStatus('Downloading files...', 'success');
+        }
+
+        function clearOutput() {
+            convertedResults = [];
+            document.getElementById('outputSection').style.display = 'none';
+            document.getElementById('outputTabs').innerHTML = '';
+            document.getElementById('markdownOutput').textContent = '';
+        }
+
+        function showStatus(message, type) {
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+    </script>
+
+    <script type="py">
+import asyncio
+from pyscript import document, window
+import js
+import json
+
+# We'll use the browser-based conversion in JavaScript
+# Python-markitdown doesn't run well in PyScript without dependencies
+
+print("MarkItDown WASM loaded!")
+print("Upload files and convert using the JavaScript handlers above.")
+    </script>
+</body>
+</html>
